@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f6fdf">
+<title>マイ治療薬レビュー</title>
+<meta name="claude:search" content="治療薬の使用感を6項目の星5段階で記録し、重視する項目の重み付けでランキングを出す個人用の記録アプリ。薬ごとの平均点を棒グラフで比べ、一番合う薬を表示する。青を基調にしたカード型のシンプルな画面。服薬日記、レビュー比較ノート。">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#10131a);--card:light-dark(#fff,#1a1e27);--ink:light-dark(#1d2330,#e8ebf2);--sub:light-dark(#667085,#9aa3b5);--line:light-dark(#e4e7ec,#2c3240);--acc:light-dark(#2f6fdf,#6e9bff);--acc2:light-dark(#e8f0fe,#1f2a44);--star:#f5a524;--nbg:light-dark(#fffbea,#2a2513);--nln:light-dark(#f5e3a3,#5a4b1c);--dbg:light-dark(#fdecec,#3a1d1d);--dfg:light-dark(#c0352b,#ff8a80)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 20px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:2px 0 0;color:var(--sub);font-size:13px}
+  nav{display:flex;gap:4px;padding:10px 20px 0;max-width:960px;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  nav button{white-space:nowrap;flex-shrink:0;border:none;background:none;padding:10px 14px;font-size:14px;cursor:pointer;color:var(--sub);border-bottom:2px solid transparent}
+  nav button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+  main{max-width:960px;margin:0 auto;padding:16px 20px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  h2{font-size:16px;margin:0 0 12px}
+  label{font-size:13px;color:var(--sub);display:block;margin-bottom:4px}
+  select,input[type=text],input[type=date],textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:var(--card);color:var(--ink)}
+  select,input[type=text],input[type=date]{font-size:16px;min-height:44px}
+  textarea{min-height:70px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  .crit{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);gap:10px;flex-wrap:wrap}
+  .crit .nm{font-size:14px}
+  .crit .hint{font-size:12px;color:var(--sub)}
+  .stars{display:flex;gap:2px}
+  .stars button{border:none;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--line);padding:0 2px}
+  .stars button.on{color:var(--star)}
+  .btn{background:var(--acc);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn.ghost{background:var(--acc2);color:var(--acc)}
+  .btn.sm{padding:6px 10px;font-size:12px;font-weight:500}
+  .btn.danger{background:var(--dbg);color:var(--dfg)}
+  .winner{background:linear-gradient(135deg,#2f6fdf,#5b8def);color:#fff;border:none}
+  .winner h2{color:#fff;opacity:.9;font-size:14px;font-weight:500}
+  .winner .big{font-size:26px;font-weight:700}
+  .winner .why{font-size:13px;opacity:.95;margin-top:6px}
+  .rank{display:grid;grid-template-columns:32px 1fr 70px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .rank:last-child{border-bottom:none}
+  .rank .no{font-size:18px;font-weight:700;color:var(--sub);text-align:center}
+  .rank .score{font-size:20px;font-weight:700;text-align:right}
+  .bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 14px;margin-top:6px}
+  .bar{font-size:11px;color:var(--sub)}
+  .bar .t{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:2px}
+  .bar .f{height:100%;background:var(--acc)}
+  .muted{color:var(--sub);font-size:13px}
+  .weights .crit input{width:160px}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:var(--acc2);color:var(--acc);margin-left:6px;vertical-align:middle}
+  .tag.other{background:var(--line);color:var(--sub)}
+  .rv{padding:12px 0;border-bottom:1px solid var(--line)}
+  .rv:last-child{border-bottom:none}
+  .rv .hd{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .rv .sc{font-size:12px;color:var(--sub);margin-top:4px}
+  .rv .memo{font-size:13px;margin-top:4px;white-space:pre-wrap}
+  table.ref{width:100%;border-collapse:collapse;font-size:13px}
+  table.ref th,table.ref td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  table.ref th{color:var(--sub);font-weight:500}
+  .note{font-size:12px;color:var(--sub);background:var(--nbg);border:1px solid var(--nln);border-radius:8px;padding:10px 12px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;background:var(--card);color:var(--ink);min-height:40px;padding:8px 12px;font-size:13px;cursor:pointer}
+  .seg button.on{background:var(--acc);color:#fff}
+  .sync{display:inline-block;margin-top:6px;font-size:12px;color:var(--acc);background:var(--acc2);padding:2px 10px;border-radius:10px}
+  @media(max-width:640px){
+    header,nav,main{padding-left:12px;padding-right:12px}
+    .card{padding:14px}
+    .stars button{font-size:32px;padding:0 3px}
+    .rank{grid-template-columns:24px 1fr 52px}
+    .seg{display:flex;flex-wrap:wrap}
+    table.ref{font-size:12px;display:block;overflow-x:auto}
+    .winner .big{font-size:20px}
+  }
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>マイ治療薬レビュー</h1>
+  <p>ED治療薬を5段階で評価して、自分に合う薬を見つける記録ノート</p>
+  <span class="sync" id="sync">読み込み中…</span>
+</header>
+<nav id="tabs">
+  <button data-t="add" class="on">評価する</button>
+  <button data-t="rank">ランキング</button>
+  <button data-t="weights">重視する項目</button>
+  <button data-t="list">記録一覧</button>
+  <button data-t="ref">薬の基本情報</button>
+</nav>
+<main>
+
+<!-- 評価する -->
+<section id="v-add">
+  <div class="card">
+    <h2>新しい評価を記録</h2>
+    <div class="row">
+      <div>
+        <label>薬（用量）</label>
+        <select id="f-drug"></select>
+      </div>
+      <div>
+        <label>日付</label>
+        <input type="date" id="f-date">
+      </div>
+      <div>
+        <label>評価の出どころ</label>
+        <div class="seg" id="f-src">
+          <button data-v="self" class="on">自分の体験</button>
+          <button data-v="other">読んだレビュー</button>
+        </div>
+      </div>
+    </div>
+    <div id="f-crits"></div>
+    <div style="margin-top:14px">
+      <label>メモ（服用タイミング、食事、体調、気になった点など）</label>
+      <textarea id="f-memo" placeholder="例：夕食1時間前に服用。30分ほどで効いてきた。軽い頭痛あり。"></textarea>
+    </div>
+    <div class="flex" style="margin-top:14px">
+      <button class="btn" id="f-save">記録する</button>
+      <span class="muted" id="f-msg"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>薬・用量を追加</h2>
+    <div class="flex">
+      <select id="new-type" style="width:auto"><option value="ed">ED治療薬</option><option value="pe">早漏防止薬</option></select>
+      <input type="text" id="new-drug" placeholder="例：タダラフィル 5mg（別メーカー）" style="flex:1;min-width:220px">
+      <button class="btn ghost" id="add-drug">追加</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">同じ成分でも用量やメーカーで感じ方が変わることがあるので、分けて登録すると比較しやすくなります。</p>
+  </div>
+</section>
+
+<!-- ランキング -->
+<section id="v-rank" hidden>
+  <div class="card">
+    <div class="flex" style="justify-content:space-between">
+      <h2 style="margin:0">集計対象</h2>
+      <div class="seg" id="r-src">
+        <button data-v="all" class="on">すべて</button>
+        <button data-v="self">自分の体験のみ</button>
+        <button data-v="other">読んだレビューのみ</button>
+      </div>
+    </div>
+    <p class="muted" style="margin:8px 0 0">「すべて」のときは、自分の体験を読んだレビューの2倍の重みで計算します。スコアは「重視する項目」の設定で重み付けした平均（5点満点）です。</p>
+  </div>
+  <div id="r-out"></div>
+</section>
+
+<!-- 重視する項目 -->
+<section id="v-weights" hidden>
+  <div class="card weights">
+    <h2>あなたが重視する項目</h2>
+    <p class="muted" style="margin-top:0">0 = 気にしない 〜 5 = 最重要。ランキングのスコアに反映されます。</p>
+    <div id="w-list"></div>
+    <div class="flex" style="margin-top:14px"><button class="btn ghost sm" id="w-reset">初期値に戻す</button></div>
+  </div>
+</section>
+
+<!-- 記録一覧 -->
+<section id="v-list" hidden>
+  <div class="card">
+    <div class="flex" style="justify-content:space-between">
+      <h2 style="margin:0">記録一覧</h2>
+      <div class="flex">
+        <button class="btn ghost sm" id="exp">バックアップをコピー</button>
+        <label class="btn ghost sm" style="margin:0;color:var(--acc)">復元<input type="file" id="imp" accept=".json" hidden></label>
+      </div>
+    </div>
+    <div id="l-out" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- 基本情報 -->
+<section id="v-ref" hidden>
+  <div class="card">
+    <h2>主な成分の一般的な特徴（目安）</h2>
+    <table class="ref">
+      <tr><th>成分（代表的な先発品）</th><th>効き始め</th><th>持続</th><th>食事の影響</th><th>主な副作用</th></tr>
+      <tr><td>シルデナフィル（バイアグラ）</td><td>約30〜60分</td><td>約4〜5時間</td><td>受けやすい（空腹時推奨）</td><td>ほてり・頭痛・鼻づまり・色覚の変化</td></tr>
+      <tr><td>バルデナフィル（レビトラ）</td><td>約15〜30分</td><td>約5〜8時間</td><td>脂っこい食事で受けやすい</td><td>ほてり・頭痛・鼻づまり</td></tr>
+      <tr><td>タダラフィル（シアリス）</td><td>約1〜3時間</td><td>最大約36時間</td><td>受けにくい</td><td>頭痛・消化不良・腰痛・筋肉痛</td></tr>
+      <tr><td>アバナフィル</td><td>約15〜30分</td><td>約6時間</td><td>比較的受けにくい</td><td>頭痛・ほてり（日本では未承認）</td></tr>
+      <tr><td>ダポキセチン（早漏防止薬）</td><td>性行為の約1〜3時間前に服用</td><td>数時間</td><td>受けにくい。<b>飲酒は避ける</b>（めまい・失神のリスク）</td><td>吐き気・めまい・頭痛・下痢（日本では未承認）</td></tr>
+    </table>
+    <p class="muted"><b>お試しセットを比べるときのコツ：</b>低用量（25mg/10mg/10mg）と通常量（50mg/20mg/20mg）は同じ成分でも別の薬として記録すると、自分に必要な量も見えてきます。条件（食事・飲酒・体調）をメモに残すと比較が正確になります。ED治療薬同士（例：シルデナフィルとタダラフィル）を同じ日に重ねて飲むのは避けてください。</p>
+    <p class="muted">数値は一般的な目安で、体質・用量・体調により大きく変わります。</p>
+  </div>
+  <div class="note">
+    <b>大切なこと：</b>このアプリは自分の体験や感想を整理するための記録ツールで、医学的な判断を行うものではありません。薬の選択や用量の変更は必ず医師に相談してください。硝酸薬（ニトログリセリン等）を使っている方は併用が危険です。4時間以上続く勃起や胸の痛み、急な視力・聴力の低下があった場合はすぐに受診してください。個人輸入品には偽造品が多く報告されているため、医療機関で処方されたものを使いましょう。
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const CRITS = [
+  {k:'effect',  n:'効果の実感',      h:'硬さ・満足度'},
+  {k:'onset',   n:'効き始めの早さ',  h:'服用から効くまで'},
+  {k:'duration',n:'持続時間',        h:'効いている時間の長さ'},
+  {k:'side',    n:'副作用の少なさ',  h:'5 = ほぼなし'},
+  {k:'food',    n:'食事・飲酒との相性', h:'5 = 影響を感じない'},
+  {k:'cost',    n:'費用の満足度',    h:'5 = 納得できる価格'},
+];
+// 早漏防止薬（ダポキセチン）用の評価項目。キーはED用と共通にして重み設定を共有
+const PE_CRITS = [
+  {k:'effect',  n:'射精を遅らせる実感', h:'コントロールできた感覚'},
+  {k:'onset',   n:'効き始めの早さ',    h:'服用から効くまで'},
+  {k:'side',    n:'副作用の少なさ',    h:'吐き気・めまい等。5 = ほぼなし'},
+  {k:'combo',   n:'ED薬との併用感',    h:'一緒に飲んだときの相性'},
+  {k:'cost',    n:'費用の満足度',      h:'5 = 納得できる価格'},
+];
+const ALL_CRITS = [...CRITS, PE_CRITS.find(c=>c.k==='combo')];
+const critsFor = type => type==='pe' ? PE_CRITS : CRITS;
+const DEFAULT_W = {effect:5,onset:3,duration:3,side:4,food:2,cost:3,combo:3};
+const DEFAULT_DRUGS = [
+  {name:'シルデナフィル 25mg（バイアグラGE・国内製）', type:'ed'},
+  {name:'シルデナフィル 50mg（バイアグラGE・国内製）', type:'ed'},
+  {name:'バルデナフィル 10mg（レビトラGE・国内製）', type:'ed'},
+  {name:'バルデナフィル 20mg（レビトラGE・国内製）', type:'ed'},
+  {name:'タダラフィル 10mg（シアリスGE・国内製）', type:'ed'},
+  {name:'タダラフィル 20mg（シアリスGE・国内製）', type:'ed'},
+  {name:'ダポキセチン 30mg（早漏防止・海外製）', type:'pe'},
+];
+const KEY='edReviewApp.v2';
+
+let S = load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.reviews) return s;}catch(e){}
+  return {drugs:DEFAULT_DRUGS.map(d=>({...d})),reviews:[],weights:{...DEFAULT_W}};
+}
+const drugType = name => (S.drugs.find(d=>d.name===name)||{}).type || 'ed';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+// クラウド同期（本人だけが読める領域 data/users/<id>）
+let COL=null;
+const syncErr=e=>{toast('同期に失敗しました。もう一度お試しください');console.warn(e);};
+async function putSettings(){if(COL)try{await COL.doc('settings').set({drugs:S.drugs,weights:S.weights});}catch(e){syncErr(e);}}
+let wTimer; const putSettingsSoon=()=>{clearTimeout(wTimer);wTimer=setTimeout(putSettings,700);};
+async function putReview(r){if(COL)try{await COL.doc('r'+r.id).set(r);}catch(e){syncErr(e);}}
+async function delReview(id){if(COL)try{await COL.doc('r'+id).delete();}catch(e){syncErr(e);}}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// tabs
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+b.dataset.t);
+  render();
+});
+function seg(id,cb){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v);});}
+
+// form
+let form={src:'self',r:{}};
+seg('f-src',v=>form.src=v);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+document.getElementById('f-date').value=today();
+function renderForm(){
+  const sel=document.getElementById('f-drug'), cur=sel.value;
+  const og=(t,l)=>`<optgroup label="${l}">${S.drugs.filter(d=>d.type===t).map(d=>`<option>${esc(d.name)}</option>`).join('')}</optgroup>`;
+  sel.innerHTML=og('ed','ED治療薬')+og('pe','早漏防止薬');
+  if(S.drugs.some(d=>d.name===cur)) sel.value=cur;
+  document.getElementById('f-crits').innerHTML=critsFor(drugType(sel.value)).map(c=>`
+    <div class="crit"><div><div class="nm">${c.n}</div><div class="hint">${c.h}</div></div>
+    <div class="stars" data-k="${c.k}">${[1,2,3,4,5].map(i=>`<button data-i="${i}" class="${(form.r[c.k]||0)>=i?'on':''}" aria-label="${i}点">★</button>`).join('')}</div></div>`).join('');
+  document.querySelectorAll('#f-crits .stars').forEach(s=>s.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const k=s.dataset.k,i=+b.dataset.i; form.r[k]= form.r[k]===i?0:i; renderForm();}));
+}
+document.getElementById('f-drug').onchange=()=>{form.r={};renderForm();};
+document.getElementById('f-save').onclick=()=>{
+  const drug=document.getElementById('f-drug').value;
+  const keys=critsFor(drugType(drug)).map(c=>c.k);
+  const r={}; keys.forEach(k=>{if(form.r[k]>0)r[k]=form.r[k];});
+  if(!Object.keys(r).length){toast('少なくとも1項目は評価してください');return;}
+  S.reviews.push({id:Date.now(),drug,date:document.getElementById('f-date').value,
+    src:form.src,r,memo:document.getElementById('f-memo').value.trim()});
+  save(); putReview(S.reviews[S.reviews.length-1]); form.r={}; document.getElementById('f-memo').value=''; renderForm(); toast('記録しました');
+};
+document.getElementById('add-drug').onclick=()=>{
+  const v=document.getElementById('new-drug').value.trim(); if(!v)return;
+  if(S.drugs.some(d=>d.name===v)){toast('既に登録されています');return;}
+  S.drugs.push({name:v,type:document.getElementById('new-type').value}); save(); putSettings(); document.getElementById('new-drug').value=''; renderForm();
+  document.getElementById('f-drug').value=v; toast('「'+v+'」を追加しました');
+};
+
+// ranking
+let rsrc='all'; seg('r-src',v=>{rsrc=v;renderRank();});
+function aggregate(type){
+  const C=critsFor(type), by={};
+  S.reviews.filter(r=>(rsrc==='all'||r.src===rsrc)&&drugType(r.drug)===type).forEach(r=>{
+    const w = rsrc==='all' && r.src==='self' ? 2 : 1;
+    const a = by[r.drug] ||= {n:0,self:0,sum:{},wt:{}};
+    a.n++; if(r.src==='self')a.self++;
+    C.forEach(c=>{const v=r.r[c.k]; if(v>0){a.sum[c.k]=(a.sum[c.k]||0)+v*w;a.wt[c.k]=(a.wt[c.k]||0)+w;}});
+  });
+  return Object.entries(by).map(([drug,a])=>{
+    const avg={}; C.forEach(c=>{if(a.wt[c.k])avg[c.k]=a.sum[c.k]/a.wt[c.k];});
+    let num=0,den=0; C.forEach(c=>{const w=S.weights[c.k]; if(avg[c.k]!=null&&w>0){num+=avg[c.k]*w;den+=w;}});
+    return {drug,n:a.n,self:a.self,avg,score:den?num/den:null};
+  }).filter(x=>x.score!=null).sort((a,b)=>b.score-a.score);
+}
+function rankBlock(type,title,winTitle){
+  const C=critsFor(type), list=aggregate(type);
+  if(!list.length) return `<div class="card"><h2>${title}</h2><p class="muted" style="margin:0">まだ記録がありません。</p></div>`;
+  const top=list[0];
+  const topW=C.filter(c=>S.weights[c.k]>=4).map(c=>c.n);
+  const strong=C.filter(c=>top.avg[c.k]>=4).map(c=>c.n);
+  let why = topW.length?`あなたが重視する「${topW.join('・')}」を反映したスコアで1位です。`:'設定した重みで計算したスコアで1位です。';
+  if(strong.length) why+=` 特に高評価：${strong.join('・')}。`;
+  if(top.n<3) why+=' ※記録がまだ少ないので、もう何回か記録すると精度が上がります。';
+  return `
+    <div class="card winner"><h2>${winTitle}</h2>
+      <div class="big">${esc(top.drug)}　<span style="font-size:18px">★ ${top.score.toFixed(2)}</span></div>
+      <div class="why">${why}</div></div>
+    <div class="card"><h2>${title}</h2>${list.map((x,i)=>`
+      <div class="rank"><div class="no">${i+1}</div>
+        <div><b>${esc(x.drug)}</b> <span class="muted">記録 ${x.n}件（うち自分 ${x.self}件）</span>
+          <div class="bars">${C.map(c=>x.avg[c.k]!=null?`<div class="bar">${c.n} ${x.avg[c.k].toFixed(1)}<div class="t"><div class="f" style="width:${x.avg[c.k]/5*100}%"></div></div></div>`:`<div class="bar">${c.n} —<div class="t"></div></div>`).join('')}</div>
+        </div>
+        <div class="score">${x.score.toFixed(2)}</div></div>`).join('')}</div>`;
+}
+function renderRank(){
+  document.getElementById('r-out').innerHTML =
+    rankBlock('ed','ED治療薬ランキング','今のところ、あなたに一番合っていそうなED治療薬は') +
+    rankBlock('pe','早漏防止薬','早漏防止薬の評価') +
+    `<div class="note">ランキングは記録内容を整理した結果で、医学的な推奨ではありません。薬の変更は医師に相談してください。</div>`;
+}
+
+// weights
+function renderWeights(){
+  document.getElementById('w-list').innerHTML=ALL_CRITS.map(c=>`
+    <div class="crit"><div><div class="nm">${c.n}</div><div class="hint">${c.h}</div></div>
+    <div class="flex"><input type="range" min="0" max="5" step="1" value="${S.weights[c.k]}" data-k="${c.k}"><b style="width:16px">${S.weights[c.k]}</b></div></div>`).join('');
+  document.querySelectorAll('#w-list input').forEach(i=>i.oninput=()=>{S.weights[i.dataset.k]=+i.value;i.nextElementSibling.textContent=i.value;save();putSettingsSoon();});
+}
+document.getElementById('w-reset').onclick=()=>{S.weights={...DEFAULT_W};save();putSettings();renderWeights();};
+
+// list
+function renderList(){
+  const out=document.getElementById('l-out');
+  if(!S.reviews.length){out.innerHTML='<p class="muted">記録はまだありません。</p>';return;}
+  out.innerHTML=[...S.reviews].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id).map(r=>`
+    <div class="rv"><div class="hd"><div><b>${esc(r.drug)}</b><span class="tag ${r.src==='self'?'':'other'}">${r.src==='self'?'自分の体験':'読んだレビュー'}</span>
+      <span class="muted" style="margin-left:6px">${esc(r.date||'')}</span></div>
+      <button class="btn danger sm" data-del="${r.id}">削除</button></div>
+      <div class="sc">${critsFor(drugType(r.drug)).map(c=>r.r[c.k]?`${c.n} ${'★'.repeat(r.r[c.k])}`:'').filter(Boolean).join('　/　')}</div>
+      ${r.memo?`<div class="memo">${esc(r.memo)}</div>`:''}</div>`).join('');
+  out.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(!b.dataset.arm){b.dataset.arm=1;b.textContent='もう一度押すと削除';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='削除';}},3000);return;}
+    const id=b.dataset.del; S.reviews=S.reviews.filter(r=>r.id!=id);save();delReview(id);renderList();});
+}
+document.getElementById('exp').onclick=async()=>{
+  try{await navigator.clipboard.writeText(JSON.stringify(S));toast('コピーしました。メモ帳などに貼って保存できます');}
+  catch(_){toast('コピーできませんでした');}
+};
+document.getElementById('imp').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  f.text().then(async t=>{try{const d=JSON.parse(t); if(!Array.isArray(d.reviews))throw 0;
+    const old=S.reviews.map(r=>r.id);
+    S={drugs:(d.drugs||DEFAULT_DRUGS).map(x=>typeof x==='string'?{name:x,type:'ed'}:x),reviews:d.reviews,weights:{...DEFAULT_W,...d.weights}};save();render();
+    if(COL){const keep=new Set(S.reviews.map(r=>String(r.id)));for(const id of old)if(!keep.has(String(id)))await delReview(id);await putSettings();for(const r of S.reviews)await putReview(r);}
+    toast('復元しました');}
+    catch(_){toast('ファイルを読み込めませんでした');}});
+  e.target.value='';
+};
+
+function render(){renderForm();renderRank();renderWeights();renderList();}
+render();
+
+(async()=>{
+  const st=document.getElementById('sync'); const local='この端末だけに保存';
+  try{
+    if(!window.claude?.use){st.textContent=local;return;}
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const uid=db&&user?await user.id():null;
+    if(!uid){st.textContent=local;return;}
+    const col=db.collection('data/users/'+uid);
+    let first=true;
+    const t=setTimeout(()=>{st.textContent='同期先につながりません（この端末に一時保存）';},10000);
+    col.onSnapshot(snap=>{
+      const docs=snap.docs, set=docs.find(d=>d.id==='settings');
+      const reviews=docs.filter(d=>d.id.startsWith('r')).map(d=>JSON.parse(JSON.stringify(d.data())));
+      if(!snap.metadata.fromCache){
+        clearTimeout(t); st.textContent='PCとスマホで同期中（あなただけが見られます）';
+        if(first){first=false;COL=col;
+          if(!docs.length&&S.reviews.length){(async()=>{await putSettings();for(const r of S.reviews)await putReview(r);toast('この端末の記録をアップロードしました');})();return;}
+        }
+      }else if(!docs.length) return;
+      if(set){const d=set.data(); if(Array.isArray(d.drugs))S.drugs=d.drugs.map(x=>({...x})); S.weights={...DEFAULT_W,...d.weights};}
+      S.reviews=reviews; save(); render();
+    },e=>{clearTimeout(t);COL=null;st.textContent='同期できませんでした（この端末に保存）';console.warn(e);});
+  }catch(e){st.textContent=local;}
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
